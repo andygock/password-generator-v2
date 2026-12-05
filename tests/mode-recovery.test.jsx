@@ -20,27 +20,21 @@ it('allows Dictionary navigation after the String generator fails', async () => 
   document.body.append(container);
   const root = createRoot(container);
   try {
-    await act(async () => {
-      root.render(<App />);
-      await new Promise((resolve) => setTimeout(resolve, 100));
+    await act(() => root.render(<App />));
+    await vi.waitFor(async () => {
+      await act(async () => {});
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+        'Unable to open'
+      );
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    });
-    expect(container.querySelector('[role="alert"]').textContent).toContain(
-      'Unable to open'
-    );
-    await act(async () => {
-      container.querySelector('nav a').click();
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 100));
+    await act(() => container.querySelector('nav a').click());
+    await vi.waitFor(async () => {
+      await act(async () => {});
+      expect(container.querySelector('textarea[readonly]')?.value).toContain(
+        'example'
+      );
     });
     expect(container.querySelector('[role="alert"]')).toBeNull();
-    expect(container.querySelector('textarea[readonly]').value).toContain(
-      'example'
-    );
   } finally {
     await act(() => root.unmount());
     container.remove();

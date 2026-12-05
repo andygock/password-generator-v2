@@ -55,8 +55,8 @@ function CommandTable({ charsetKey, bits }) {
         {copyNotify}
       </div>
       <p className={`${ui.body} ${ui.muted}`}>
-        * Copies to clipboard and echoes to console. Supports Windows PowerShell
-        5.1 and PowerShell 7.
+        * Copies directly to the clipboard. Supports Windows PowerShell 5.1 and
+        PowerShell 7.
       </p>
     </>
   );

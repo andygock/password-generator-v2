@@ -95,7 +95,7 @@ describe('bookmark parameters', () => {
       wordList: 'missing',
     };
     const normalised = normaliseParams(params, 'preset1');
-    expect(generatePath(normalised)).toBe('/preset1/6/100/eff-long');
+    expect(generatePath(normalised)).toBe('/preset1/6/20/eff-long');
     expect(needsCanonicalPath(params, normalised)).toBe(true);
   });
 

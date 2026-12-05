@@ -89,16 +89,16 @@ describe('generation and actual entropy', () => {
   });
 });
 
-it('normalises String bookmarks without partial number parsing', () => {
+it('uses default sizes for invalid or out-of-range String bookmarks', () => {
   expect(
     normaliseStringParams(new URLSearchParams('bytes=3abc&charset=unknown'))
   ).toEqual({ sizeBytes: 16, charsetKey: 'websafe' });
   expect(
     normaliseStringParams(new URLSearchParams('bytes=999&charset=hex'))
-  ).toEqual({ sizeBytes: 64, charsetKey: 'hex' });
+  ).toEqual({ sizeBytes: 16, charsetKey: 'hex' });
   expect(
     normaliseStringParams(new URLSearchParams('bytes=-1&charset=base64'))
-  ).toEqual({ sizeBytes: 1, charsetKey: 'base64' });
+  ).toEqual({ sizeBytes: 16, charsetKey: 'base64' });
 });
 
 it('keeps the world-compute profile within the data-centre power upper bound', () => {

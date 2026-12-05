@@ -14,7 +14,7 @@ export const CHARSETS = [
   },
   {
     key: 'websafe',
-    label: 'Web Safe',
+    label: 'Letters, numbers & symbols',
     charset:
       'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*',
     description: 'A-Z, a-z, 0-9, !@#$%^&*',

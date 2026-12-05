@@ -257,12 +257,12 @@ it('redirects unmatched routes and normalises malformed bookmarks', async () => 
   });
   expect(window.location.hash).toBe('#/');
   await act(() => {
-    window.location.hash = '#/3abc/999/missing';
+    window.location.hash = '#/0/999/missing';
   });
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
   });
-  expect(window.location.hash).toBe('#/6/100/eff-long');
+  expect(window.location.hash).toBe('#/6/20/eff-long');
 });
 
 it('exposes the full password for manual selection when automatic copying is unavailable', async () => {
@@ -325,13 +325,23 @@ it('restores bookmarked String settings and replaces malformed values', async ()
   });
   expect(container.querySelector('input[type="range"]').value).toBe('1');
   expect(container.querySelector('textarea[readonly]').value).toHaveLength(2);
+  const copyButton = container.querySelector('[aria-label="Copy password 1"]');
+  const warning = document.getElementById(
+    copyButton.getAttribute('aria-describedby')
+  );
+  expect(warning.textContent).toContain('Low entropy');
   await act(async () => {
-    window.location.hash = '#/string?bytes=3abc&charset=missing';
+    window.location.hash = '#/string?bytes=0&charset=missing';
     await new Promise((resolve) => setTimeout(resolve, 100));
   });
   expect(window.location.hash).toBe('#/string?bytes=16&charset=websafe');
   expect(container.querySelector('input[type="range"]').value).toBe('16');
   expect(container.querySelector('input[value="websafe"]').checked).toBe(true);
+  expect(
+    container
+      .querySelector('[aria-label="Copy password 1"]')
+      .hasAttribute('aria-describedby')
+  ).toBe(false);
 });
 
 it('recovers generation after a crypto failure without showing stale passwords', async () => {

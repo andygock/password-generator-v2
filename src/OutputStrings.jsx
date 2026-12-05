@@ -1,5 +1,5 @@
 import PasswordOutput from './PasswordOutput';
 
-export default function OutputStrings({ values = [] }) {
-  return <PasswordOutput values={values} />;
+export default function OutputStrings({ values = [], bits }) {
+  return <PasswordOutput values={values} bits={bits} />;
 }

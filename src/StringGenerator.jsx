@@ -14,7 +14,7 @@ import ui from './ui.module.css';
 
 const rows = config.defaults.numberOfPassphrases;
 
-function StringOutput({ sizeBytes, charset }) {
+function StringOutput({ sizeBytes, charset, bits }) {
   const { values, error, regenerate } = useGeneratedValues(() =>
     generateStrings({ rows, sizeBytes, charset })
   );
@@ -34,7 +34,7 @@ function StringOutput({ sizeBytes, charset }) {
           {error}
         </p>
       )}
-      <OutputStrings values={values} />
+      <OutputStrings values={values} bits={bits} />
     </section>
   );
 }
@@ -113,6 +113,7 @@ export default function StringGenerator() {
           key={`${charsetKey}:${sizeBytes}`}
           sizeBytes={sizeBytes}
           charset={charset}
+          bits={bits}
         />
         <EstimateCrackingTime
           bits={bits}

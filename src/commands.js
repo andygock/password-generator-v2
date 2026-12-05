@@ -18,15 +18,17 @@ export function getCommands(charsetKey, bits) {
   const getBrowserCharsetCommand = (cs, length) =>
     `const charset = ${JSON.stringify(
       cs
-    )};\nconst length = ${length};\nconst threshold = Math.floor(256 / charset.length) * charset.length;\nlet passphrase = '';\nwhile (passphrase.length < length) {\n  const bytes = new Uint8Array(length - passphrase.length);\n  window.crypto.getRandomValues(bytes);\n  for (const b of bytes) {\n    if (b < threshold) passphrase += charset[b % charset.length];\n    if (passphrase.length === length) break;\n  }\n}`;
+    )};\nconst length = ${length};\nconst threshold = Math.floor(256 / charset.length) * charset.length;\nlet passphrase = '';\nwhile (passphrase.length < length) {\n  const bytes = new Uint8Array(length - passphrase.length);\n  window.crypto.getRandomValues(bytes);\n  for (const b of bytes) {\n    if (b < threshold) passphrase += charset[b % charset.length];\n    if (passphrase.length === length) break;\n  }\n}\npassphrase;`;
+  const copyPowerShellPassword =
+    'Set-Clipboard -Value $password -ErrorAction Stop;';
   const getPowerShellHexCommand = (bytes) =>
-    `$rng=[System.Security.Cryptography.RandomNumberGenerator]::Create();$bytes=New-Object byte[] ${bytes};$rng.GetBytes($bytes);$rng.Dispose();\n$password=($bytes|ForEach-Object{$_.ToString('x2')}) -join '';\n$password|Set-Clipboard;\n$password`;
+    `$rng=[System.Security.Cryptography.RandomNumberGenerator]::Create();$bytes=New-Object byte[] ${bytes};$rng.GetBytes($bytes);$rng.Dispose();\n$password=($bytes|ForEach-Object{$_.ToString('x2')}) -join '';\n${copyPowerShellPassword}`;
   const getPowerShellBase64Command = (bytes) =>
-    `$rng=[System.Security.Cryptography.RandomNumberGenerator]::Create();$bytes=New-Object byte[] ${bytes};$rng.GetBytes($bytes);$rng.Dispose();\n$password=[Convert]::ToBase64String($bytes).TrimEnd('=');\n$password|Set-Clipboard;\n$password`;
+    `$rng=[System.Security.Cryptography.RandomNumberGenerator]::Create();$bytes=New-Object byte[] ${bytes};$rng.GetBytes($bytes);$rng.Dispose();\n$password=[Convert]::ToBase64String($bytes).TrimEnd('=');\n${copyPowerShellPassword}`;
   // GetBytes is available in Windows PowerShell 5.1 as well as PowerShell 7.
   // Reject the partial bucket to preserve equal probability for every character.
   const getPowerShellCharsetCommand = (charsExpression, length) =>
-    `$chars=${charsExpression};$length=${length};$password='';$buffer=New-Object byte[] 128;$limit=[Math]::Floor(256/$chars.Count)*$chars.Count;$rng=[System.Security.Cryptography.RandomNumberGenerator]::Create();\ntry { while ($password.Length -lt $length) { $rng.GetBytes($buffer);foreach ($b in $buffer) { if ($b -lt $limit) { $password+=$chars[$b % $chars.Count] };if ($password.Length -eq $length) { break } } } } finally { $rng.Dispose() };\n$password|Set-Clipboard;\n$password`;
+    `$chars=${charsExpression};$length=${length};$password='';$buffer=New-Object byte[] 128;$limit=[Math]::Floor(256/$chars.Count)*$chars.Count;$rng=[System.Security.Cryptography.RandomNumberGenerator]::Create();\ntry { while ($password.Length -lt $length) { $rng.GetBytes($buffer);foreach ($b in $buffer) { if ($b -lt $limit) { $password+=$chars[$b % $chars.Count] };if ($password.Length -eq $length) { break } } } } finally { $rng.Dispose() };\n${copyPowerShellPassword}`;
 
   // List of command templates
   const commandTemplates = [
@@ -38,20 +40,21 @@ export function getCommands(charsetKey, bits) {
           return `openssl rand -hex ${bytes}`;
         }
         if (charsetKey === 'base64') {
-          return `openssl rand -base64 ${bytes} | tr -d '\\n='`;
-        }
-        if (charsetKey === 'base62') {
-          return `LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c ${Math.ceil(
-            bitsToUse / Math.log2(62)
-          )}`;
+          return `(password=$(openssl rand -base64 ${bytes}) && printf '%s' "$password" | tr -d '\\r\\n=')`;
         }
         // use escaped charset for safety (handles any single quotes)
         const cs = selCharset?.charset || selectedCharset.charset;
-        return `LC_ALL=C tr -dc '${escapeSingleQuotes(
-          cs
-        )}' < /dev/urandom | head -c ${Math.ceil(
-          bitsToUse / Math.log2(cs.length)
-        )}`;
+        const length = Math.ceil(bitsToUse / Math.log2(cs.length));
+        // Filtering finite chunks lets both pipeline stages finish normally.
+        return `(
+  set -o pipefail
+  password=''
+  while (( \${#password} < ${length} )); do
+    chunk=$(head -c 256 /dev/urandom | LC_ALL=C tr -dc '${escapeSingleQuotes(cs)}') || exit
+    password+=$chunk
+  done
+  printf '%s' "\${password:0:${length}}"
+)`;
       },
       explanation: `Generates a random password using OpenSSL or tr/urandom depending on charset.`,
     },

@@ -1,15 +1,24 @@
+import { useId } from 'react';
 import useCopyFeedback from './useCopyFeedback';
 import styles from './PasswordOutput.module.css';
 import ui from './ui.module.css';
 
 // A labelled text control lets keyboard and assistive-tech users inspect and
 // select the password independently of the copy action.
-export default function PasswordOutput({ values, noun = 'Password' }) {
+export default function PasswordOutput({ values, noun = 'Password', bits }) {
+  const warningId = useId();
+  const lowEntropy = values.length > 0 && bits < 64;
   const { copied, copyNotify, copyText } = useCopyFeedback({
     resetKey: values,
   });
   return (
     <div>
+      {lowEntropy && (
+        <p id={warningId} className={ui.error}>
+          Low entropy. Increase the length before using this{' '}
+          {noun.toLowerCase()} for an account.
+        </p>
+      )}
       <ol
         className={styles.list}
         aria-label={`Generated ${noun.toLowerCase()}s`}
@@ -32,6 +41,7 @@ export default function PasswordOutput({ values, noun = 'Password' }) {
               <textarea
                 className={styles.secret}
                 aria-label={`${noun} ${index + 1}`}
+                aria-describedby={lowEntropy ? warningId : undefined}
                 value={value}
                 rows={1}
                 readOnly
@@ -44,6 +54,7 @@ export default function PasswordOutput({ values, noun = 'Password' }) {
               type="button"
               className={styles.copy}
               aria-label={`Copy ${noun.toLowerCase()} ${index + 1}`}
+              aria-describedby={lowEntropy ? warningId : undefined}
               onClick={() => copyText(value, `${noun} copied`)}
             >
               {copied === value ? 'Copied' : 'Copy'}

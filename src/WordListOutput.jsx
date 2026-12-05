@@ -68,6 +68,7 @@ export default function WordListOutput({ wordList, words, lines, mode }) {
         words={words}
         lines={lines}
         mode={mode}
+        bits={metrics.bits}
       />
       <EstimateCrackingTime {...metrics} />
     </>

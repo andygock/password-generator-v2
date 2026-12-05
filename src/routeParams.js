@@ -3,10 +3,11 @@ import { CHARSETS } from './charsets.js';
 import { getWordListOption } from './words/index.js';
 
 // Reject partial numbers such as "6abc" rather than silently interpreting them.
+// Out-of-range bookmarks also use the default.
 export function normaliseInteger(value, fallback, { min, max }) {
   const parsed = /^-?\d+$/.test(String(value)) ? Number(value) : NaN;
-  return Number.isSafeInteger(parsed)
-    ? Math.max(min, Math.min(max, parsed))
+  return Number.isSafeInteger(parsed) && parsed >= min && parsed <= max
+    ? parsed
     : fallback;
 }
 

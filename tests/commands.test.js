@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { join } from 'node:path';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
@@ -21,6 +22,31 @@ function checkPassword(password, charset, bits) {
   ).toBe(true);
 }
 
+const bash =
+  process.platform === 'win32'
+    ? join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Git/bin/bash.exe')
+    : 'bash';
+const runBash = (script) =>
+  spawnSync(bash, ['--noprofile', '--norc', '-c', script], {
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 5000,
+  });
+const hasBashTools =
+  runBash('command -v openssl && command -v head && command -v tr').status ===
+  0;
+
+function checkClipboardCommand(executable, args, charset, bits, options = {}) {
+  const result = spawnSync(executable, args, {
+    encoding: 'utf8',
+    windowsHide: true,
+    ...options,
+  });
+  expect(result.status).toBe(0);
+  expect(result.stdout.length).toBe(0);
+  checkPassword(result.stderr.trim(), charset, bits);
+}
+
 describe('executable command templates', () => {
   for (const charset of CHARSETS) {
     it(`generates valid ${charset.key} in Node and browser JavaScript`, () => {
@@ -34,11 +60,8 @@ describe('executable command templates', () => {
         const browser = commands.find(
           (row) => row.language === 'Browser JS'
         ).command;
-        const expression = ['hex', 'base64'].includes(charset.key)
-          ? browser
-          : browser + '\npassphrase;';
         checkPassword(
-          vm.runInNewContext(expression, {
+          vm.runInNewContext(browser, {
             window: { crypto: webcrypto },
             btoa,
           }),
@@ -48,19 +71,34 @@ describe('executable command templates', () => {
       }
     });
 
+    it.skipIf(!hasBashTools)(
+      `runs ${charset.key} in Bash with strict error handling`,
+      () => {
+        for (const bits of [8, 128, 512]) {
+          const { command } = getCommands(charset.key, bits).find(
+            (row) => row.language === 'Bash'
+          );
+          const result = runBash('set -eo pipefail; ' + command);
+          expect(result.status).toBe(0);
+          checkPassword(result.stdout.trim(), charset, bits);
+        }
+      }
+    );
+
     it.skipIf(process.platform !== 'win32')(
-      `runs ${charset.key} in Windows PowerShell and CMD`,
+      `copies ${charset.key} without echoing it in Windows PowerShell and CMD`,
       () => {
         // Shadow clipboard writes in the child process; tests never replace the
         // user's clipboard or print generated secrets in the test output.
+        // Capture writes on stderr to verify them independently of stdout.
         const clipboardStub =
-          "$ProgressPreference='SilentlyContinue';function Set-Clipboard { param([Parameter(ValueFromPipeline)]$Value) process {} };";
+          "$ProgressPreference='SilentlyContinue';function Set-Clipboard { [CmdletBinding()] param([string]$Value) [Console]::Error.WriteLine($Value) };";
         for (const bits of [8, 128, 512]) {
           const commands = getCommands(charset.key, bits);
           const script = commands.find(
             (row) => row.language === 'PowerShell*'
           ).command;
-          const password = execFileSync(
+          checkClipboardCommand(
             'powershell.exe',
             [
               '-NoProfile',
@@ -71,9 +109,9 @@ describe('executable command templates', () => {
                 'utf16le'
               ).toString('base64'),
             ],
-            { encoding: 'utf8', windowsHide: true }
-          ).trim();
-          checkPassword(password, charset, bits);
+            charset,
+            bits
+          );
         }
         const cmd = getCommands(charset.key, 128).find(
           (row) => row.language === 'Windows CMD*'
@@ -82,20 +120,36 @@ describe('executable command templates', () => {
           'powershell -Command "',
           'powershell -NoProfile -NonInteractive -Command "' + clipboardStub
         );
-        const password = execFileSync(
+        checkClipboardCommand(
           'cmd.exe',
           ['/d', '/v:on', '/s', '/c', '"' + safeCmd + '"'],
-          {
-            encoding: 'utf8',
-            windowsHide: true,
-            windowsVerbatimArguments: true,
-          }
-        ).trim();
-        checkPassword(password, charset, 128);
+          charset,
+          128,
+          { windowsVerbatimArguments: true }
+        );
       },
       20000
     );
   }
+
+  it.skipIf(!hasBashTools)(
+    'propagates failures without printing a secret',
+    () => {
+      for (const [charset, failingTool] of [
+        ['base64', 'openssl'],
+        ['base62', 'head'],
+      ]) {
+        const { command } = getCommands(charset, 128).find(
+          (row) => row.language === 'Bash'
+        );
+        const result = runBash(
+          `${failingTool}() { printf 'partial'; return 42; }; ${command}`
+        );
+        expect(result.status).toBe(42);
+        expect(result.stdout.length).toBe(0);
+      }
+    }
+  );
 });
 
 it('keeps benchmark identities, settings and rates explicit', () => {

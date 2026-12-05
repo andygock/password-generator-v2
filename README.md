@@ -6,7 +6,7 @@ It's the second iteration of my [password generator](https://github.com/andygock
 
 - [Live demo hosted on Vercel](https://pass.gock.net/)
 
-The String mode supports hexadecimal, Base62, Web Safe, Human Friendly and Base64 passwords, with equivalent generation commands for several shells and languages.
+The String mode supports hexadecimal, Base62, letters with numbers and symbols, Human Friendly and Base64 passwords, with equivalent generation commands for several shells and languages.
 
 ## Development process
 
@@ -36,7 +36,7 @@ For static hosting, use `pnpm build` as the build command and `dist` as the outp
 
 ## Generation and estimates
 
-Random values come from Web Crypto, with rejection sampling for uniform character and word selection. Dictionary assets are checked for the expected size and unique words before use. Invalid bookmark parameters are replaced with canonical values; valid short bookmarks remain supported.
+Random values come from Web Crypto, with rejection sampling for uniform character and word selection. Dictionary assets are checked for the expected size and unique words before use. Invalid or out-of-range bookmark settings fall back to their defaults. Valid short bookmarks remain supported.
 
 Validated dictionaries are cached as immutable arrays; failed loads are evicted for retry. Preset suffixes and String batches minimise crypto requests. Generated values are kept only in component memory and are never included in bookmarks.
 
@@ -52,7 +52,7 @@ Estimates use unrounded actual entropy. Base64 entropy comes from its input byte
 
 The compact neutral interface uses shadcn-style semantic CSS variables. `src/App.css` owns shared tokens, element defaults and self-hosted Geist/Geist Mono font faces. `src/ui.module.css` provides shared panel, field and table styles; component-specific layout lives in adjacent CSS Modules. No external font service is contacted.
 
-Passwords are labelled read-only fields with separate Copy buttons. Focusing a field selects its text for manual copying. Native clipboard failures show persistent instructions; pending copy results cannot restore feedback for replaced passwords. Generation commands appear in the expandable **Generate elsewhere** section.
+Passwords are labelled read-only fields with separate Copy buttons. Output below 64 bits of entropy shows a warning beside the copy controls. Focusing a field selects its text for manual copying. Native clipboard failures show persistent instructions; pending copy results cannot restore feedback for replaced passwords. Generation commands appear in the expandable **Generate elsewhere** section. The PowerShell and Windows CMD commands copy directly to the clipboard.
 
 Contextual help supports hover and keyboard focus, stays open while its text is hovered, and can be dismissed with Escape. Help is positioned outside scrolling containers to avoid clipping and appears to the left of the pointer when there is room, with a right-side or vertical fallback near viewport edges.
 
@@ -76,7 +76,7 @@ Append this hash to the local URL printed by `pnpm dev`.
 
 If no hash is present, default parameters are used.
 
-String mode accepts `bytes` from 1 to 64 and `charset` values `hex`, `base62`, `websafe`, `human` or `base64`. Slider edits replace the current history entry to avoid adding an entry for every movement. Bookmarks restore settings and generate fresh passwords.
+String mode accepts `bytes` from 1 to 64 and `charset` values `hex`, `base62`, `websafe`, `human` or `base64`. The `websafe` bookmark key selects **Letters, numbers & symbols**. Encode generated values before inserting them into URLs. Slider edits replace the current history entry to avoid adding an entry for every movement. Bookmarks restore settings and generate fresh passwords.
 
 ## Credits
 

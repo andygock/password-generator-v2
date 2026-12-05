@@ -3,7 +3,7 @@ import PasswordOutput from './PasswordOutput';
 import useGeneratedValues from './useGeneratedValues';
 import ui from './ui.module.css';
 
-export default function OutputWords({ wordArray, words, lines, mode }) {
+export default function OutputWords({ wordArray, words, lines, mode, bits }) {
   const { values, error, regenerate } = useGeneratedValues(() =>
     generatePassphrases({ wordArray, words, lines, mode })
   );
@@ -23,7 +23,7 @@ export default function OutputWords({ wordArray, words, lines, mode }) {
           {error}
         </p>
       )}
-      <PasswordOutput values={values} noun="Passphrase" />
+      <PasswordOutput values={values} noun="Passphrase" bits={bits} />
     </section>
   );
 }
